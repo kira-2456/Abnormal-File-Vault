@@ -1,4 +1,6 @@
+from django.db.models import F, Sum
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .models import File
@@ -65,3 +67,24 @@ class FileViewSet(viewsets.ModelViewSet):
             {**serializer.data, 'is_duplicate': is_duplicate, 'message': message},
             status=response_status,
         )
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Return storage statistics: total size, space saved by deduplication."""
+        unique_count = File.objects.count()
+        total_result = File.objects.aggregate(total=Sum('size'))
+        total_bytes = total_result['total'] or 0
+        duplicates_count = File.objects.filter(reference_count__gt=1).count()
+        space_result = File.objects.filter(reference_count__gt=1).aggregate(
+            saved=Sum(F('size') * (F('reference_count') - 1))
+        )
+        space_saved_bytes = space_result['saved'] or 0
+        return Response({
+            'total_files': unique_count,
+            'unique_files': unique_count,
+            'duplicate_entries': duplicates_count,
+            'total_size_bytes': total_bytes,
+            'total_size_mb': round(total_bytes / (1024 * 1024), 2),
+            'space_saved_bytes': space_saved_bytes,
+            'space_saved_mb': round(space_saved_bytes / (1024 * 1024), 2),
+        })
