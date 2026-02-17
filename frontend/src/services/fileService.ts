@@ -3,7 +3,7 @@ import type { File as FileType, FileListParams, StorageStats, UploadResponse } f
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
 
-function buildQueryString(params: FileListParams): string {
+const buildQueryString = (params: FileListParams): string => {
   const searchParams = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== '' && value !== undefined && value !== null && value !== false) {
