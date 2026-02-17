@@ -1,0 +1,109 @@
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '../contexts/ToastContext';
+import { FileList } from './FileList';
+import { fileService } from '../services/fileService';
+
+jest.mock('../services/fileService');
+
+const mockGetFiles = fileService.getFiles as jest.Mock;
+const mockDeleteFile = fileService.deleteFile as jest.Mock;
+
+function renderFileList(filters = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <ToastProvider>
+        <FileList filters={filters} />
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+describe('FileList', () => {
+  beforeEach(() => {
+    mockGetFiles.mockReset();
+    mockDeleteFile.mockReset();
+  });
+
+  it('shows loading state while fetching', () => {
+    mockGetFiles.mockImplementation(() => new Promise(() => {}));
+    renderFileList();
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
+  });
+
+  it('shows error message when fetch fails', async () => {
+    mockGetFiles.mockRejectedValue(new Error('Network error'));
+    renderFileList();
+    expect(await screen.findByText(/Failed to load files/i)).toBeInTheDocument();
+  });
+
+  it('shows empty state when no files', async () => {
+    mockGetFiles.mockResolvedValue([]);
+    renderFileList();
+    expect(await screen.findByText(/No files/i)).toBeInTheDocument();
+    expect(screen.getByText(/Upload a file or adjust filters/i)).toBeInTheDocument();
+  });
+
+  it('renders file rows when data returned', async () => {
+    const files = [
+      {
+        id: '1',
+        original_filename: 'doc.pdf',
+        file_type: 'application/pdf',
+        size: 1024,
+        uploaded_at: '2024-01-01T12:00:00Z',
+        file: '/media/x.pdf',
+        reference_count: 1,
+      },
+    ];
+    mockGetFiles.mockResolvedValue(files);
+    renderFileList();
+    expect(await screen.findByText('doc.pdf')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download/i })).toBeInTheDocument();
+    expect(screen.getByTitle(/Delete file/i)).toBeInTheDocument();
+  });
+
+  it('shows duplicate badge when reference_count > 1', async () => {
+    mockGetFiles.mockResolvedValue([
+      {
+        id: '1',
+        original_filename: 'dup.txt',
+        file_type: 'text/plain',
+        size: 10,
+        uploaded_at: '2024-01-01T12:00:00Z',
+        file: '/media/x.txt',
+        reference_count: 3,
+      },
+    ]);
+    renderFileList();
+    expect(await screen.findByText(/3 duplicates/)).toBeInTheDocument();
+  });
+
+  it('calls getFiles with filters', async () => {
+    mockGetFiles.mockResolvedValue([]);
+    renderFileList({ search: 'foo' });
+    await waitFor(() => {
+      expect(mockGetFiles).toHaveBeenCalledWith(expect.objectContaining({ search: 'foo' }));
+    });
+  });
+
+  it('delete button calls deleteFile and shows toast', async () => {
+    mockGetFiles.mockResolvedValue([
+      { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
+    ]);
+    mockDeleteFile.mockResolvedValue(undefined);
+    renderFileList();
+    await screen.findByText('a.txt');
+    const deleteBtn = screen.getByTitle(/Delete file/i);
+    fireEvent.click(deleteBtn);
+    await waitFor(() => {
+      expect(mockDeleteFile).toHaveBeenCalledWith('del-1');
+    });
+    expect(await screen.findByText(/File deleted successfully/i)).toBeInTheDocument();
+  });
+});
