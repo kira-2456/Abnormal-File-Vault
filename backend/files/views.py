@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from .models import File
 from .serializers import FileSerializer
 from .storage import save_with_deduplication
+from .validators import validate_upload
 
 
 class FileViewSet(viewsets.ModelViewSet):
@@ -59,7 +60,11 @@ class FileViewSet(viewsets.ModelViewSet):
         if not file_obj:
             return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
 
-        file_instance, is_duplicate = save_with_deduplication(file_obj)
+        valid, error_message, safe_filename = validate_upload(file_obj)
+        if not valid:
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        file_instance, is_duplicate = save_with_deduplication(file_obj, original_filename=safe_filename)
         serializer = self.get_serializer(file_instance)
         response_status = status.HTTP_200_OK if is_duplicate else status.HTTP_201_CREATED
         message = (

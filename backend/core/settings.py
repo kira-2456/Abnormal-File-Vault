@@ -149,3 +149,11 @@ REST_FRAMEWORK = {
 # CORS settings
 CORS_ALLOW_ALL_ORIGINS = True  # Configure appropriately in production
 CORS_ALLOW_CREDENTIALS = True
+
+# File upload security (validated before save)
+FILE_UPLOAD_MAX_SIZE_BYTES = int(os.environ.get('FILE_UPLOAD_MAX_SIZE_BYTES', 10 * 1024 * 1024))  # 10MB default
+ALLOWED_UPLOAD_EXTENSIONS = [
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'csv', 'md',
+    'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
+    'zip', 'json', 'xml',
+]

@@ -16,9 +16,10 @@ def compute_content_hash(uploaded_file):
     return hasher.hexdigest()
 
 
-def save_with_deduplication(uploaded_file):
+def save_with_deduplication(uploaded_file, original_filename=None):
     """
     Save uploaded file with deduplication: same content reuses existing file.
+    original_filename: optional safe name for storage (e.g. after validation); else uploaded_file.name.
     Returns (File instance, is_duplicate bool).
     """
     content_hash = compute_content_hash(uploaded_file)
@@ -29,9 +30,10 @@ def save_with_deduplication(uploaded_file):
         existing.save(update_fields=["reference_count"])
         return existing, True
 
+    name = original_filename if original_filename is not None else uploaded_file.name
     file_instance = File.objects.create(
         file=uploaded_file,
-        original_filename=uploaded_file.name,
+        original_filename=name,
         file_type=uploaded_file.content_type or "application/octet-stream",
         size=uploaded_file.size,
         content_hash=content_hash,
