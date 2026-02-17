@@ -1,9 +1,10 @@
 import React, { useState, useCallback } from 'react';
-import { FileUpload } from './components/FileUpload';
+
 import { FileList } from './components/FileList';
+import type { FileListParams } from './types/file';
+import { FileUpload } from './components/FileUpload';
 import { StorageSummary } from './components/StorageSummary';
 import { DocumentFilters } from './components/DocumentFilters';
-import type { FileListParams } from './types/file';
 
 const defaultFilters: FileListParams = {
   search: '',
@@ -39,9 +40,11 @@ function App() {
       <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0 space-y-6">
           <StorageSummary />
-          <div className="bg-white shadow sm:rounded-lg p-6">
+          {/* Primary CTA: Upload — strongest visual weight */}
+          <div className="bg-white shadow-md ring-2 ring-indigo-100 rounded-xl p-6 border border-indigo-50">
             <FileUpload onUploadSuccess={handleUploadSuccess} />
           </div>
+          {/* Secondary: Filters — muted */}
           <DocumentFilters filters={filters} onChange={handleFilterChange} />
           <div className="bg-white shadow sm:rounded-lg">
             <FileList filters={filters} />

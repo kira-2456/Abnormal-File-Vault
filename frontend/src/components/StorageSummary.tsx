@@ -1,8 +1,9 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fileService } from '../services/fileService';
-import type { StorageStats } from '../types/file';
 import { ChartBarIcon } from '@heroicons/react/24/outline';
+
+import type { StorageStats } from '../types/file';
+import { fileService } from '../services/fileService';
 
 export const StorageSummary: React.FC = () => {
   const { data: stats, isLoading, error } = useQuery<StorageStats>({

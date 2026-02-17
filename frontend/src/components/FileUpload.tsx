@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { fileService } from '../services/fileService';
+import axios from 'axios';
 import { CloudArrowUpIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+
 import type { UploadResponse } from '../types/file';
-import axios from 'axios';
+import { useToast } from '../contexts/ToastContext';
+import { fileService } from '../services/fileService';
 
 interface FileUploadProps {
   onUploadSuccess: () => void;
@@ -11,9 +13,8 @@ interface FileUploadProps {
 
 export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
   const [selectedFile, setSelectedFile] = useState<globalThis.File | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const uploadMutation = useMutation({
     mutationFn: fileService.uploadFile,
@@ -21,8 +22,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
       queryClient.invalidateQueries({ queryKey: ['files'] });
       queryClient.invalidateQueries({ queryKey: ['storageStats'] });
       setSelectedFile(null);
-      setError(null);
-      setSuccessMessage(data.message ?? (data.is_duplicate ? 'Duplicate detected; no extra storage used.' : 'File uploaded.'));
+      const msg = data.message ?? (data.is_duplicate ? 'Duplicate detected, no extra storage used.' : 'File uploaded.');
+      toast.success(msg);
       onUploadSuccess();
     },
     onError: (err) => {
@@ -30,28 +31,21 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
         axios.isAxiosError(err) && err.response?.data?.error
           ? String(err.response.data.error)
           : 'Upload failed. Please try again.';
-      setError(msg);
-      setSuccessMessage(null);
+      toast.error(msg);
     },
   });
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setError(null);
-      setSuccessMessage(null);
-    }
+    if (file) setSelectedFile(file);
     event.target.value = ''; // Reset so re-selecting the same file triggers onChange again
   };
 
   const handleUpload = async () => {
     if (!selectedFile) {
-      setError('Please select a file');
+      toast.error('Please select a file');
       return;
     }
-    setError(null);
-    setSuccessMessage(null);
     try {
       await uploadMutation.mutateAsync(selectedFile);
     } catch {
@@ -84,25 +78,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
         {selectedFile && (
           <p className="text-sm text-gray-600">Selected: {selectedFile.name}</p>
         )}
-        {error && (
-          <div className="text-sm text-red-700 bg-red-50 p-3 rounded-md">{error}</div>
-        )}
-        {successMessage && (
-          <div
-            className={`text-sm p-3 rounded-md ${
-              uploadMutation.data?.is_duplicate
-                ? 'text-amber-800 bg-amber-50'
-                : 'text-green-800 bg-green-50'
-            }`}
-          >
-            {successMessage}
-          </div>
-        )}
         <button
           type="button"
           onClick={handleUpload}
           disabled={!selectedFile || uploadMutation.isPending}
-          className="w-full flex justify-center items-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {uploadMutation.isPending ? (
             <>

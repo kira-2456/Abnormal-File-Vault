@@ -1,8 +1,10 @@
 import React from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { DocumentIcon, TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+
+import { useToast } from '../contexts/ToastContext';
 import { fileService } from '../services/fileService';
 import type { File as FileType, FileListParams } from '../types/file';
-import { DocumentIcon, TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 export interface FileListProps {
   filters?: FileListParams;
@@ -10,6 +12,7 @@ export interface FileListProps {
 
 export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const { data: files, isLoading, error } = useQuery({
     queryKey: ['files', filters],
@@ -21,6 +24,10 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['files'] });
       queryClient.invalidateQueries({ queryKey: ['storageStats'] });
+      toast.success('File deleted successfully');
+    },
+    onError: () => {
+      toast.error('Failed to delete file. Please try again.');
     },
   });
 
@@ -89,14 +96,19 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <DocumentIcon className="h-8 w-8 text-gray-400 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {file.original_filename}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {file.original_filename}
+                    </p>
                     {file.reference_count != null && file.reference_count > 1 && (
-                      <span className="ml-1.5 text-xs text-amber-600" title="Has duplicate uploads">
-                        (×{file.reference_count})
+                      <span
+                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800"
+                        title="This file has duplicate uploads"
+                      >
+                        {file.reference_count} duplicates
                       </span>
                     )}
-                  </p>
+                  </div>
                   <p className="text-sm text-gray-500">
                     {file.file_type} · {(file.size / 1024).toFixed(2)} KB ·{' '}
                     {new Date(file.uploaded_at).toLocaleString()}
@@ -117,10 +129,10 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
                   type="button"
                   onClick={() => handleDelete(file.id)}
                   disabled={deleteMutation.isPending}
-                  className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+                  title="Delete file"
+                  className="p-2 rounded-md text-gray-400 hover:text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 transition-colors"
                 >
-                  <TrashIcon className="h-4 w-4 mr-1" />
-                  Delete
+                  <TrashIcon className="h-5 w-5" />
                 </button>
               </div>
             </li>

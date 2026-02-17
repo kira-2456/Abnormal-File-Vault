@@ -68,7 +68,7 @@ class FileViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(file_instance)
         response_status = status.HTTP_200_OK if is_duplicate else status.HTTP_201_CREATED
         message = (
-            'Duplicate file detected; reference added, no extra storage used.'
+            'Duplicate detected, no extra storage used.'
             if is_duplicate
             else 'File uploaded successfully.'
         )
