@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { FileListParams } from '../types/file';
-import { FunnelIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 
 export interface DocumentFiltersProps {
   filters: FileListParams;
@@ -18,11 +18,31 @@ const defaultFilters: FileListParams = {
 };
 
 export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onChange }) => {
+  const [draft, setDraft] = useState<FileListParams>(filters);
+
+  useEffect(() => {
+    setDraft(filters);
+  }, [filters]);
+
   const handleChange = (field: keyof FileListParams, value: string | number | boolean) => {
-    onChange({ [field]: value });
+    setDraft((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === 'date_after' && value && next.date_before && String(next.date_before) < String(value)) {
+        next.date_before = '';
+      }
+      if (field === 'date_before' && value && next.date_after && String(value) < String(next.date_after)) {
+        next.date_after = '';
+      }
+      return next;
+    });
+  };
+
+  const applyFilters = () => {
+    onChange(draft);
   };
 
   const clearFilters = () => {
+    setDraft(defaultFilters);
     onChange(defaultFilters);
   };
 
@@ -33,14 +53,24 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <FunnelIcon className="h-5 w-5 text-gray-500" />
           Search & filter
         </h2>
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700 font-medium"
-        >
-          <XMarkIcon className="h-4 w-4" />
-          Clear
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={applyFilters}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            <CheckIcon className="h-4 w-4" />
+            Apply filters
+          </button>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700 font-medium"
+          >
+            <XMarkIcon className="h-4 w-4" />
+            Clear
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         <div>
@@ -48,7 +78,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <input
             type="text"
             placeholder="Filename..."
-            value={filters.search ?? ''}
+            value={draft.search ?? ''}
             onChange={(e) => handleChange('search', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -58,7 +88,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <input
             type="text"
             placeholder="e.g. image/png"
-            value={filters.file_type ?? ''}
+            value={draft.file_type ?? ''}
             onChange={(e) => handleChange('file_type', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -68,7 +98,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <input
             type="number"
             placeholder="e.g. 1024"
-            value={filters.min_size ?? ''}
+            value={draft.min_size ?? ''}
             onChange={(e) => handleChange('min_size', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -78,7 +108,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <input
             type="number"
             placeholder="e.g. 1048576"
-            value={filters.max_size ?? ''}
+            value={draft.max_size ?? ''}
             onChange={(e) => handleChange('max_size', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -87,7 +117,8 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <label className="block text-xs font-medium text-gray-500 mb-1">Date from</label>
           <input
             type="date"
-            value={filters.date_after ?? ''}
+            value={draft.date_after ?? ''}
+            max={draft.date_before ?? undefined}
             onChange={(e) => handleChange('date_after', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -96,7 +127,8 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
           <label className="block text-xs font-medium text-gray-500 mb-1">Date to</label>
           <input
             type="date"
-            value={filters.date_before ?? ''}
+            value={draft.date_before ?? ''}
+            min={draft.date_after ?? undefined}
             onChange={(e) => handleChange('date_before', e.target.value)}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -106,7 +138,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({ filters, onCha
         <label className="inline-flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
-            checked={Boolean(filters.duplicates_only)}
+            checked={Boolean(draft.duplicates_only)}
             onChange={(e) => handleChange('duplicates_only', e.target.checked)}
             className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
           />

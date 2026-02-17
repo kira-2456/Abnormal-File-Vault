@@ -36,11 +36,13 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
   });
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files?.[0]) {
-      setSelectedFile(event.target.files[0]);
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
       setError(null);
       setSuccessMessage(null);
     }
+    event.target.value = ''; // Reset so re-selecting the same file triggers onChange again
   };
 
   const handleUpload = async () => {
