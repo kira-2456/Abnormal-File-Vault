@@ -1,6 +1,6 @@
 # Abnormal File Vault
 
-A full-stack file management application built with React and Django, designed for efficient file handling and storage.
+A full-stack file management application built with React and Django, with **content deduplication**, **search and filters**, **storage stats**, and **upload validation** (size, type, safe filename).
 
 ## 🚀 Technology Stack
 
@@ -75,7 +75,11 @@ docker-compose up --build
    ```
 
 2. **Create environment file**
-   Create `.env.local`:
+   Copy the example and edit if needed:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Default `.env.local`:
    ```
    REACT_APP_API_URL=http://localhost:8000/api
    ```
@@ -94,29 +98,40 @@ docker-compose up --build
 
 ### File Management Endpoints
 
-#### List Files
+#### List Files (with search and filters)
 - **GET** `/api/files/`
-- Returns a list of all uploaded files
-- Response includes file metadata (name, size, type, upload date)
+- Returns a list of uploaded files (one row per unique content; duplicates increment `reference_count`).
+- **Query parameters (all optional):**
+  - `search` – filter by filename (substring, case-insensitive)
+  - `file_type` – filter by MIME type (substring)
+  - `min_size`, `max_size` – size range in bytes
+  - `date_after`, `date_before` – upload date range (YYYY-MM-DD)
+  - `duplicates_only` – set to `true` to list only files with duplicate uploads
+- Response: array of file objects (id, original_filename, file_type, size, uploaded_at, file URL, content_hash, reference_count).
 
 #### Upload File
 - **POST** `/api/files/`
-- Upload a new file
-- Request: Multipart form data with 'file' field
-- Returns: File metadata including ID and upload status
+- Request: multipart form data with `file` field.
+- **Validation:** max size (default 10MB), allowed extensions (see backend settings), safe filename.
+- **Deduplication:** same content reuses storage; `reference_count` is incremented.
+- Returns: file metadata plus `is_duplicate` and `message` (e.g. "Duplicate detected; no extra storage used.").
 
 #### Get File Details
 - **GET** `/api/files/<file_id>/`
-- Retrieve details of a specific file
-- Returns: Complete file metadata
+- Returns full metadata for one file.
 
 #### Delete File
 - **DELETE** `/api/files/<file_id>/`
-- Remove a file from the system
-- Returns: 204 No Content on success
+- Removes the file record (and physical file when it has no more references).
+- Returns: 204 No Content on success.
 
-#### Download File
-- Access file directly through the file URL provided in metadata
+#### Download File by ID
+- **GET** `/api/files/<file_id>/download/`
+- Returns the file as an attachment (same content for all references to that file).
+
+#### Storage Stats
+- **GET** `/api/files/stats/`
+- Returns: `total_files`, `unique_files`, `duplicate_entries`, `total_size_bytes`, `total_size_mb`, `space_saved_bytes`, `space_saved_mb`.
 
 ## 🗄️ Project Structure
 
@@ -124,17 +139,19 @@ docker-compose up --build
 file-hub/
 ├── backend/                # Django backend
 │   ├── files/             # Main application
-│   │   ├── models.py      # Data models
-│   │   ├── views.py       # API views
+│   │   ├── models.py      # Data models (incl. content_hash, reference_count)
+│   │   ├── views.py       # API views (list, create, stats, download)
 │   │   ├── urls.py        # URL routing
-│   │   └── serializers.py # Data serialization
+│   │   ├── serializers.py # Data serialization
+│   │   ├── storage.py    # Deduplication (hash, save)
+│   │   └── validators.py # Upload validation (size, type, filename)
 │   ├── core/              # Project settings
 │   └── requirements.txt   # Python dependencies
 ├── frontend/              # React frontend
 │   ├── src/
-│   │   ├── components/    # React components
-│   │   ├── services/      # API services
-│   │   └── types/         # TypeScript types
+│   │   ├── components/    # FileUpload, FileList, StorageSummary, DocumentFilters
+│   │   ├── services/      # fileService (API client)
+│   │   └── types/         # File, UploadResponse, StorageStats, FileListParams
 │   └── package.json      # Node.js dependencies
 └── docker-compose.yml    # Docker composition
 ```
@@ -156,9 +173,9 @@ file-hub/
    ```
 
 2. **File Upload Issues**
-   - Maximum file size: 10MB
-   - Ensure proper permissions on media directory
-   - Check network tab for detailed error messages
+   - Max file size and allowed types are set in backend `core/settings.py` (and optionally `FILE_UPLOAD_MAX_SIZE_BYTES` in env).
+   - Ensure `media` directory exists and is writable.
+   - Check network tab for validation errors (e.g. "File type not allowed").
 
 3. **Database Issues**
    ```bash
