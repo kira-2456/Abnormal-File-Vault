@@ -21,6 +21,12 @@ class File(models.Model):
 
     class Meta:
         ordering = ['-uploaded_at']
-    
+        indexes = [
+            models.Index(fields=['original_filename']),
+            models.Index(fields=['file_type']),
+            models.Index(fields=['size']),
+            models.Index(fields=['uploaded_at']),
+        ]
+
     def __str__(self):
         return self.original_filename
