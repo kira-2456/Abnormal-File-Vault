@@ -15,7 +15,10 @@ class File(models.Model):
     file_type = models.CharField(max_length=100)
     size = models.BigIntegerField()
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    
+    # Deduplication: one physical file per content; duplicate uploads increment reference_count
+    content_hash = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
+    reference_count = models.IntegerField(default=1)
+
     class Meta:
         ordering = ['-uploaded_at']
     
