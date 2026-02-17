@@ -1,4 +1,8 @@
+import os
+
 from django.db.models import F, Sum
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -88,3 +92,26 @@ class FileViewSet(viewsets.ModelViewSet):
             'space_saved_bytes': space_saved_bytes,
             'space_saved_mb': round(space_saved_bytes / (1024 * 1024), 2),
         })
+
+    @action(detail=True, methods=['get'])
+    def download(self, request, pk=None):
+        """Serve file by ID so the frontend can download without constructing media URLs."""
+        file_instance = get_object_or_404(File, pk=pk)
+        if not file_instance.file:
+            return Response(
+                {'error': 'File not found on storage'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        path = file_instance.file.path
+        if not os.path.exists(path):
+            return Response(
+                {'error': 'File not found on disk'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        f = open(path, 'rb')
+        return FileResponse(
+            f,
+            content_type=file_instance.file_type or 'application/octet-stream',
+            as_attachment=True,
+            filename=file_instance.original_filename,
+        )
