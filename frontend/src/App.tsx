@@ -1,13 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { FileUpload } from './components/FileUpload';
 import { FileList } from './components/FileList';
+import { StorageSummary } from './components/StorageSummary';
+import { DocumentFilters } from './components/DocumentFilters';
+import type { FileListParams } from './types/file';
+
+const defaultFilters: FileListParams = {
+  search: '',
+  file_type: '',
+  min_size: '',
+  max_size: '',
+  date_after: '',
+  date_before: '',
+  duplicates_only: false,
+};
 
 function App() {
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [filters, setFilters] = useState<FileListParams>(defaultFilters);
 
-  const handleUploadSuccess = () => {
-    setRefreshKey(prev => prev + 1);
-  };
+  const handleUploadSuccess = useCallback(() => {
+    // Queries invalidated in FileUpload mutation; optional hook for future use
+  }, []);
+
+  const handleFilterChange = useCallback((updates: Partial<FileListParams>) => {
+    setFilters((prev) => ({ ...prev, ...updates }));
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -15,19 +32,19 @@ function App() {
         <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold text-gray-900">Abnormal Security - File Hub</h1>
           <p className="mt-1 text-sm text-gray-500">
-            File management system
+            File management with deduplication and filters
           </p>
         </div>
       </header>
       <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 py-6 sm:px-0">
-          <div className="space-y-6">
-            <div className="bg-white shadow sm:rounded-lg">
-              <FileUpload onUploadSuccess={handleUploadSuccess} />
-            </div>
-            <div className="bg-white shadow sm:rounded-lg">
-              <FileList key={refreshKey} />
-            </div>
+        <div className="px-4 py-6 sm:px-0 space-y-6">
+          <StorageSummary />
+          <div className="bg-white shadow sm:rounded-lg p-6">
+            <FileUpload onUploadSuccess={handleUploadSuccess} />
+          </div>
+          <DocumentFilters filters={filters} onChange={handleFilterChange} />
+          <div className="bg-white shadow sm:rounded-lg">
+            <FileList filters={filters} />
           </div>
         </div>
       </main>

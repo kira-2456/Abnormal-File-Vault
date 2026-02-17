@@ -1,23 +1,37 @@
 import axios from 'axios';
-import { File as FileType } from '../types/file';
+import type { File as FileType, FileListParams, StorageStats, UploadResponse } from '../types/file';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
 
+function buildQueryString(params: FileListParams): string {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== '' && value !== undefined && value !== null && value !== false) {
+      searchParams.append(key, String(value));
+    }
+  });
+  const qs = searchParams.toString();
+  return qs ? `?${qs}` : '';
+}
+
 export const fileService = {
-  async uploadFile(file: File): Promise<FileType> {
+  async uploadFile(file: globalThis.File): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append('file', file);
-
-    const response = await axios.post(`${API_URL}/files/`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    const response = await axios.post<UploadResponse>(`${API_URL}/files/`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
   },
 
-  async getFiles(): Promise<FileType[]> {
-    const response = await axios.get(`${API_URL}/files/`);
+  async getFiles(params?: FileListParams): Promise<FileType[]> {
+    const qs = params ? buildQueryString(params) : '';
+    const response = await axios.get<FileType[]>(`${API_URL}/files/${qs}`);
+    return response.data;
+  },
+
+  async getStorageStats(): Promise<StorageStats> {
+    const response = await axios.get<StorageStats>(`${API_URL}/files/stats/`);
     return response.data;
   },
 
@@ -25,25 +39,19 @@ export const fileService = {
     await axios.delete(`${API_URL}/files/${id}/`);
   },
 
-  async downloadFile(fileUrl: string, filename: string): Promise<void> {
-    try {
-      const response = await axios.get(fileUrl, {
-        responseType: 'blob',
-      });
-      
-      // Create a blob URL and trigger download
-      const blob = new Blob([response.data]);
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Download error:', error);
-      throw new Error('Failed to download file');
-    }
+  /** Download by file ID (uses backend download action). */
+  async downloadFileById(id: string, filename: string): Promise<void> {
+    const response = await axios.get(`${API_URL}/files/${id}/download/`, {
+      responseType: 'blob',
+    });
+    const blob = new Blob([response.data]);
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
-}; 
+};
