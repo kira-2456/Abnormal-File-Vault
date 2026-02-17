@@ -1,10 +1,10 @@
-from django.shortcuts import render
 from rest_framework import viewsets, status
 from rest_framework.response import Response
+
 from .models import File
 from .serializers import FileSerializer
+from .storage import save_with_deduplication
 
-# Create your views here.
 
 class FileViewSet(viewsets.ModelViewSet):
     queryset = File.objects.all()
@@ -14,17 +14,16 @@ class FileViewSet(viewsets.ModelViewSet):
         file_obj = request.FILES.get('file')
         if not file_obj:
             return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        data = {
-            'file': file_obj,
-            'original_filename': file_obj.name,
-            'file_type': file_obj.content_type,
-            'size': file_obj.size
-        }
-        
-        serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+        file_instance, is_duplicate = save_with_deduplication(file_obj)
+        serializer = self.get_serializer(file_instance)
+        response_status = status.HTTP_200_OK if is_duplicate else status.HTTP_201_CREATED
+        message = (
+            'Duplicate file detected; reference added, no extra storage used.'
+            if is_duplicate
+            else 'File uploaded successfully.'
+        )
+        return Response(
+            {**serializer.data, 'is_duplicate': is_duplicate, 'message': message},
+            status=response_status,
+        )
