@@ -14,6 +14,7 @@ interface FileUploadProps {
 export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
   const [selectedFile, setSelectedFile] = useState<globalThis.File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -45,6 +46,27 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
     event.target.value = ''; // Reset so re-selecting the same file triggers onChange again
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!uploadMutation.isPending) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (uploadMutation.isPending) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) setSelectedFile(file);
+  };
+
   const handleUpload = async () => {
     if (!selectedFile) {
       toast.error('Please select a file');
@@ -68,10 +90,21 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
         <h2 className="text-xl font-semibold text-gray-900">Upload file</h2>
       </div>
       <div className="space-y-4">
-        <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg">
+        <div
+          className={`flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg transition-colors ${
+            isDragging
+              ? 'border-indigo-500 bg-indigo-50'
+              : 'border-gray-300'
+          } ${uploadMutation.isPending ? 'opacity-60 pointer-events-none' : ''}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          role="region"
+          aria-label="Upload area. Drop a file here or choose a file."
+        >
           <div className="space-y-1 text-center">
             <label htmlFor="file-upload" className="cursor-pointer text-sm font-medium text-indigo-600 hover:text-indigo-500">
-              Choose a file
+              Choose a file or drop it here
             </label>
             <input
               id="file-upload"

@@ -177,6 +177,21 @@ class FileViewSetAPITests(TestCase):
         r = self.client.get('/api/files/00000000-0000-0000-0000-000000000000/download/')
         self.assertEqual(r.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_download_closes_file_handle_on_exception(self):
+        """When FileResponse raises, the opened file handle is closed (no leak)."""
+        from unittest.mock import patch, MagicMock
+        content = b'content'
+        inst, _ = save_with_deduplication(
+            SimpleUploadedFile('f.txt', content, content_type='text/plain'),
+            original_filename='f.txt',
+        )
+        mock_file = MagicMock()
+        with patch('files.views.open', return_value=mock_file):
+            with patch('files.views.FileResponse', side_effect=Exception('boom')):
+                with self.assertRaises(Exception):
+                    self.client.get(f'/api/files/{inst.pk}/download/')
+        mock_file.close.assert_called_once()
+
     def test_delete(self):
         inst, _ = save_with_deduplication(
             SimpleUploadedFile('del.txt', b'x', content_type='text/plain'),
