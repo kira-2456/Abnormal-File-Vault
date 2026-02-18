@@ -53,6 +53,16 @@ describe('App', () => {
     expect(await screen.findByText(/Uploaded files|No files|Failed to load/i, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
+  it('renders skip link and main landmark for accessibility', () => {
+    renderApp();
+    const skipLink = screen.getByRole('link', { name: /Skip to main content/i });
+    expect(skipLink).toBeInTheDocument();
+    expect(skipLink).toHaveAttribute('href', '#main-content');
+    const main = document.getElementById('main-content');
+    expect(main).toBeInTheDocument();
+    expect(main?.tagName).toBe('MAIN');
+  });
+
   it('renders footer', () => {
     renderApp();
     expect(screen.getByText(/© 2024 File Hub/i)).toBeInTheDocument();

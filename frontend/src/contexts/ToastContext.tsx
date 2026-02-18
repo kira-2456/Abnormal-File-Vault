@@ -57,10 +57,13 @@ const ToastContainer: React.FC<{
       className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-3 max-w-lg w-full px-4"
       role="region"
       aria-label="Notifications"
+      aria-live="polite"
+      aria-atomic="false"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
+          role="status"
           className={`rounded-xl px-6 py-4 shadow-xl text-base font-medium text-white ${
             t.type === 'success'
               ? 'bg-green-600'

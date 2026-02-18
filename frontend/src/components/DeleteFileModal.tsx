@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import type { File as FileType } from '../types/file';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export interface DeleteFileModalProps {
   file: FileType | null;
@@ -15,20 +16,14 @@ export const DeleteFileModal: React.FC<DeleteFileModalProps> = ({
   isDeleting = false,
 }) => {
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!file) return;
-    cancelButtonRef.current?.focus();
-  }, [file]);
-
-  useEffect(() => {
-    if (!file) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [file, onCancel]);
+  useFocusTrap({
+    containerRef: contentRef,
+    initialFocusRef: cancelButtonRef,
+    onEscape: onCancel,
+    active: !!file,
+  });
 
   if (!file) return null;
 
@@ -41,6 +36,7 @@ export const DeleteFileModal: React.FC<DeleteFileModalProps> = ({
       aria-describedby="delete-dialog-description"
     >
       <div
+        ref={contentRef}
         className="bg-white rounded-lg shadow-xl max-w-md w-full p-6"
         onKeyDown={(e) => e.stopPropagation()}
       >

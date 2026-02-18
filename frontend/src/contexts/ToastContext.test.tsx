@@ -42,7 +42,20 @@ describe('ToastContext', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Show toast/i }));
     expect(await screen.findByText('Success message')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /Notifications/i })).toBeInTheDocument();
+    const region = screen.getByRole('region', { name: /Notifications/i });
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('toast messages have role status for screen reader announcements', async () => {
+    render(
+      <ToastProvider>
+        <Consumer action="success" />
+      </ToastProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Show toast/i }));
+    expect(await screen.findByText('Success message')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Success message');
   });
 
   it('error adds a toast with error message', async () => {

@@ -18,6 +18,11 @@ const defaultFilters: FileListParams = {
 
 function App() {
   const [filters, setFilters] = useState<FileListParams>(defaultFilters);
+  const mainRef = React.useRef<HTMLElement>(null);
+
+  const handleSkipClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    mainRef.current?.focus();
+  }, []);
 
   const handleUploadSuccess = useCallback(() => {
     // Queries invalidated in FileUpload mutation; optional hook for future use
@@ -29,6 +34,13 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-100">
+      <a
+        href="#main-content"
+        onClick={handleSkipClick}
+        className="fixed -left-[9999px] z-[100] px-4 py-2 bg-indigo-600 text-white rounded-md outline-none ring-2 ring-offset-2 ring-indigo-500 focus:left-4 focus:top-4"
+      >
+        Skip to main content
+      </a>
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold text-gray-900">Abnormal Security - File Hub</h1>
@@ -37,7 +49,7 @@ function App() {
           </p>
         </div>
       </header>
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <main id="main-content" ref={mainRef} className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8" tabIndex={-1}>
         <div className="px-4 py-6 sm:px-0 space-y-6">
           <StorageSummary />
           {/* Primary CTA: Upload — strongest visual weight */}
