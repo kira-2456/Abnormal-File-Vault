@@ -7,7 +7,7 @@ import { fileService } from '../services/fileService';
 import type { File as FileType, FileListParams } from '../types/file';
 import { DeleteFileModal } from './DeleteFileModal';
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 10;
 
 export interface FileListProps {
   filters?: FileListParams;
