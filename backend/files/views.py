@@ -1,8 +1,9 @@
 import os
 
 from django.db.models import F, Sum
-from django.http import FileResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_GET
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -11,6 +12,12 @@ from .models import File
 from .serializers import FileSerializer
 from .storage import save_with_deduplication
 from .validators import validate_upload
+
+
+@require_GET
+def health(request):
+    """Return 200 OK for load balancers and monitoring. No auth required."""
+    return JsonResponse({'status': 'ok'})
 
 
 class FileViewSet(viewsets.ModelViewSet):

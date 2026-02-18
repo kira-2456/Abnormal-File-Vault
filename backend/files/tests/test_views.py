@@ -1,5 +1,5 @@
 """
-API tests for files.views.FileViewSet: list, create, filters, stats, download, delete.
+API tests for files.views: health, FileViewSet (list, create, filters, stats, download, delete).
 """
 import tempfile
 import shutil
@@ -11,6 +11,18 @@ from rest_framework import status
 
 from files.models import File
 from files.storage import save_with_deduplication
+
+
+class HealthEndpointTests(TestCase):
+    """Test GET /health/ returns 200 and status ok."""
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_health_returns_200_and_status_ok(self):
+        r = self.client.get('/health/')
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.json(), {'status': 'ok'})
 
 
 def get_test_media_root():
