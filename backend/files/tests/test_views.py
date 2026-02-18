@@ -3,6 +3,7 @@ API tests for files.views: health, FileViewSet (list, create, filters, stats, do
 """
 import tempfile
 import shutil
+from unittest.mock import patch
 from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.conf import settings
@@ -11,6 +12,7 @@ from rest_framework import status
 
 from files.models import File
 from files.storage import save_with_deduplication
+from files.throttles import WriteRateThrottle
 
 
 class HealthEndpointTests(TestCase):
@@ -212,3 +214,33 @@ class FileViewSetAPITests(TestCase):
         r = self.client.delete(f'/api/files/{inst.pk}/')
         self.assertEqual(r.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(File.objects.filter(pk=inst.pk).exists())
+
+
+@override_settings(MEDIA_ROOT=get_test_media_root())
+class ThrottleTests(TestCase):
+    """Test that write operations (upload, delete) are rate limited."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.client = APIClient()
+        self.media_root = settings.MEDIA_ROOT
+        import os
+        os.makedirs(self.media_root, exist_ok=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.media_root, ignore_errors=True)
+        super().tearDown()
+
+    @patch.object(WriteRateThrottle, 'get_rate', return_value='2/min')
+    def test_upload_throttled_after_limit(self, mock_get_rate):
+        """Third upload in same window returns 429 when writes are limited to 2/min."""
+        f1 = SimpleUploadedFile('a.txt', b'aa', content_type='text/plain')
+        r1 = self.client.post('/api/files/', {'file': f1}, format='multipart')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+        f2 = SimpleUploadedFile('b.txt', b'bb', content_type='text/plain')
+        r2 = self.client.post('/api/files/', {'file': f2}, format='multipart')
+        self.assertEqual(r2.status_code, status.HTTP_201_CREATED)
+        f3 = SimpleUploadedFile('c.txt', b'cc', content_type='text/plain')
+        r3 = self.client.post('/api/files/', {'file': f3}, format='multipart')
+        self.assertEqual(r3.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
