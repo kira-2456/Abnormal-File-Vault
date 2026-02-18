@@ -6,7 +6,7 @@ import App from './App';
 
 jest.mock('./services/fileService', () => ({
   fileService: {
-    getFiles: jest.fn(() => Promise.resolve([])),
+    getFiles: jest.fn(() => Promise.resolve({ count: 0, results: [], next: null, previous: null })),
     getStorageStats: jest.fn(() => Promise.resolve({ total_files: 0, unique_files: 0, duplicate_entries: 0, total_size_bytes: 0, total_size_mb: 0, space_saved_bytes: 0, space_saved_mb: 0 })),
     uploadFile: jest.fn(),
     deleteFile: jest.fn(),

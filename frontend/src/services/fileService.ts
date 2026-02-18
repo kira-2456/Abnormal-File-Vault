@@ -1,7 +1,11 @@
 import axios from 'axios';
-import type { File as FileType, FileListParams, StorageStats, UploadResponse } from '../types/file';
+import type { File as FileType, FileListParams, PaginatedFileList, StorageStats, UploadResponse } from '../types/file';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
+
+const MIN_LOADING_MS = 400;
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const buildQueryString = (params: FileListParams): string => {
   const searchParams = new URLSearchParams();
@@ -32,10 +36,13 @@ export const fileService = {
     return response.data;
   },
 
-  async getFiles(params?: FileListParams): Promise<FileType[]> {
+  async getFiles(params?: FileListParams): Promise<PaginatedFileList> {
     const qs = params ? buildQueryString(params) : '';
-    const response = await axios.get<FileType[]>(`${API_URL}/files/${qs}`);
-    return response.data;
+    const [data] = await Promise.all([
+      axios.get<PaginatedFileList>(`${API_URL}/files/${qs}`).then((r) => r.data),
+      delay(MIN_LOADING_MS),
+    ]);
+    return data;
   },
 
   async getStorageStats(): Promise<StorageStats> {

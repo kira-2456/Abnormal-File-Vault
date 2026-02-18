@@ -11,6 +11,10 @@ jest.mock('../services/fileService');
 const mockGetFiles = fileService.getFiles as jest.Mock;
 const mockDeleteFile = fileService.deleteFile as jest.Mock;
 
+function paginated(results: unknown[], count?: number) {
+  return { count: count ?? results.length, next: null, previous: null, results };
+}
+
 function renderFileList(filters = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -43,7 +47,7 @@ describe('FileList', () => {
   });
 
   it('shows empty state when no files', async () => {
-    mockGetFiles.mockResolvedValue([]);
+    mockGetFiles.mockResolvedValue(paginated([]));
     renderFileList();
     expect(await screen.findByText(/No files/i)).toBeInTheDocument();
     expect(screen.getByText(/Upload a file or adjust filters/i)).toBeInTheDocument();
@@ -61,7 +65,7 @@ describe('FileList', () => {
         reference_count: 1,
       },
     ];
-    mockGetFiles.mockResolvedValue(files);
+    mockGetFiles.mockResolvedValue(paginated(files));
     renderFileList();
     expect(await screen.findByText('doc.pdf')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download/i })).toBeInTheDocument();
@@ -69,7 +73,7 @@ describe('FileList', () => {
   });
 
   it('shows duplicate badge when reference_count > 1', async () => {
-    mockGetFiles.mockResolvedValue([
+    mockGetFiles.mockResolvedValue(paginated([
       {
         id: '1',
         original_filename: 'dup.txt',
@@ -79,23 +83,41 @@ describe('FileList', () => {
         file: '/media/x.txt',
         reference_count: 3,
       },
-    ]);
+    ]));
     renderFileList();
     expect(await screen.findByText(/3 duplicates/)).toBeInTheDocument();
   });
 
-  it('calls getFiles with filters', async () => {
-    mockGetFiles.mockResolvedValue([]);
+  it('calls getFiles with filters and pagination params', async () => {
+    mockGetFiles.mockResolvedValue(paginated([]));
     renderFileList({ search: 'foo' });
     await waitFor(() => {
-      expect(mockGetFiles).toHaveBeenCalledWith(expect.objectContaining({ search: 'foo' }));
+      expect(mockGetFiles).toHaveBeenCalledWith(expect.objectContaining({ search: 'foo', page: 1, page_size: 10 }));
     });
   });
 
+  it('shows pagination when more than one page', async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      id: String(i),
+      original_filename: `f${i}.txt`,
+      file_type: 'text/plain',
+      size: 1,
+      uploaded_at: '',
+      file: '',
+      reference_count: 1,
+    }));
+    mockGetFiles.mockResolvedValue(paginated(many, 25));
+    renderFileList();
+    await screen.findByText('f0.txt');
+    expect(screen.getByLabelText(/File list pagination/i)).toBeInTheDocument();
+    expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Next page/i })).toBeInTheDocument();
+  });
+
   it('opens delete confirmation dialog when delete button is clicked', async () => {
-    mockGetFiles.mockResolvedValue([
+    mockGetFiles.mockResolvedValue(paginated([
       { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
-    ]);
+    ]));
     renderFileList();
     await screen.findByText('a.txt');
     const deleteBtn = screen.getByRole('button', { name: /Delete a\.txt/i });
@@ -108,9 +130,9 @@ describe('FileList', () => {
   });
 
   it('Cancel in confirmation dialog closes without deleting', async () => {
-    mockGetFiles.mockResolvedValue([
+    mockGetFiles.mockResolvedValue(paginated([
       { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
-    ]);
+    ]));
     renderFileList();
     await screen.findByText('a.txt');
     fireEvent.click(screen.getByRole('button', { name: /Delete a\.txt/i }));
@@ -121,9 +143,9 @@ describe('FileList', () => {
   });
 
   it('Escape closes confirmation dialog without deleting', async () => {
-    mockGetFiles.mockResolvedValue([
+    mockGetFiles.mockResolvedValue(paginated([
       { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
-    ]);
+    ]));
     renderFileList();
     await screen.findByText('a.txt');
     fireEvent.click(screen.getByRole('button', { name: /Delete a\.txt/i }));
@@ -134,9 +156,9 @@ describe('FileList', () => {
   });
 
   it('confirm Delete in dialog calls deleteFile and shows toast', async () => {
-    mockGetFiles.mockResolvedValue([
+    mockGetFiles.mockResolvedValue(paginated([
       { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
-    ]);
+    ]));
     mockDeleteFile.mockResolvedValue(undefined);
     renderFileList();
     await screen.findByText('a.txt');

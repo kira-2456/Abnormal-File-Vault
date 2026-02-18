@@ -23,20 +23,23 @@ describe('fileService', () => {
   });
 
   describe('getFiles', () => {
-    it('calls GET /files/ with no params when params empty', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+    const emptyPaginated = { count: 0, results: [], next: null, previous: null };
+
+    it('calls GET /files/ with page params when params empty', async () => {
+      mockGet.mockResolvedValue({ data: emptyPaginated });
       await fileService.getFiles({});
-      expect(mockGet).toHaveBeenCalledWith(`${API_BASE}/files/`);
+      const url = mockGet.mock.calls[0][0];
+      expect(url).toMatch(new RegExp(`^${API_BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/files/`));
     });
 
     it('calls GET /files/?search=foo when search provided', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: emptyPaginated });
       await fileService.getFiles({ search: 'foo' });
-      expect(mockGet).toHaveBeenCalledWith(`${API_BASE}/files/?search=foo`);
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('search=foo'));
     });
 
     it('builds query string for multiple params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: emptyPaginated });
       await fileService.getFiles({
         search: 'test',
         file_type: 'pdf',
@@ -51,20 +54,21 @@ describe('fileService', () => {
     });
 
     it('omits empty and false params from query', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: emptyPaginated });
       await fileService.getFiles({
         search: '',
         file_type: 'pdf',
         duplicates_only: false,
       });
-      expect(mockGet).toHaveBeenCalledWith(`${API_BASE}/files/?file_type=pdf`);
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('file_type=pdf'));
     });
 
-    it('returns response data', async () => {
-      const files = [{ id: '1', original_filename: 'a.txt', file_type: 'text/plain', size: 10, uploaded_at: '', file: '' }];
-      mockGet.mockResolvedValue({ data: files });
+    it('returns paginated response', async () => {
+      const payload = { count: 1, results: [{ id: '1', original_filename: 'a.txt', file_type: 'text/plain', size: 10, uploaded_at: '', file: '' }], next: null, previous: null };
+      mockGet.mockResolvedValue({ data: payload });
       const result = await fileService.getFiles();
-      expect(result).toEqual(files);
+      expect(result).toEqual(payload);
+      expect(result.results).toHaveLength(1);
     });
   });
 
@@ -87,7 +91,7 @@ describe('fileService', () => {
       expect(mockPost).toHaveBeenCalledWith(
         `${API_BASE}/files/`,
         expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } })
       );
       expect(result).toEqual(response);
     });

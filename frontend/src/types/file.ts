@@ -32,4 +32,13 @@ export interface FileListParams {
   date_after?: string;
   date_before?: string;
   duplicates_only?: boolean | string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface PaginatedFileList {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: File[];
 }
