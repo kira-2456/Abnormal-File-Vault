@@ -52,7 +52,9 @@ class FileViewSetAPITests(TestCase):
     def test_list_empty(self):
         r = self.client.get('/api/files/')
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        self.assertEqual(r.data, [])
+        self.assertIn('results', r.data)
+        self.assertEqual(r.data['results'], [])
+        self.assertEqual(r.data['count'], 0)
 
     def test_create_upload_success(self):
         r = self._upload(b'hello', 'hello.txt')
@@ -82,7 +84,22 @@ class FileViewSetAPITests(TestCase):
         self._upload(b'b', 'b.txt')
         r = self.client.get('/api/files/')
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(r.data), 2)
+        self.assertEqual(len(r.data['results']), 2)
+        self.assertEqual(r.data['count'], 2)
+
+    def test_list_paginated(self):
+        for i in range(3):
+            self._upload(f'content{i}'.encode(), f'f{i}.txt')
+        r = self.client.get('/api/files/', {'page_size': 2, 'page': 1})
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.data['count'], 3)
+        self.assertEqual(len(r.data['results']), 2)
+        self.assertIsNotNone(r.data.get('next'))
+        self.assertIsNone(r.data.get('previous'))
+        r2 = self.client.get('/api/files/', {'page_size': 2, 'page': 2})
+        self.assertEqual(len(r2.data['results']), 1)
+        self.assertIsNone(r2.data.get('next'))
+        self.assertIsNotNone(r2.data.get('previous'))
 
     def test_filter_search(self):
         f1, _ = save_with_deduplication(
@@ -95,7 +112,7 @@ class FileViewSetAPITests(TestCase):
         )
         r = self.client.get('/api/files/', {'search': 'app'})
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        names = [x['original_filename'] for x in r.data]
+        names = [x['original_filename'] for x in r.data['results']]
         self.assertIn('apple.txt', names)
         self.assertNotIn('banana.txt', names)
 
@@ -110,8 +127,8 @@ class FileViewSetAPITests(TestCase):
         )
         r = self.client.get('/api/files/', {'file_type': 'pdf'})
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(r.data), 1)
-        self.assertEqual(r.data[0]['file_type'], 'application/pdf')
+        self.assertEqual(len(r.data['results']), 1)
+        self.assertEqual(r.data['results'][0]['file_type'], 'application/pdf')
 
     def test_filter_min_size_max_size(self):
         small, _ = save_with_deduplication(
@@ -125,11 +142,11 @@ class FileViewSetAPITests(TestCase):
         )
         r = self.client.get('/api/files/', {'min_size': 100})
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(r.data), 1)
-        self.assertEqual(r.data[0]['original_filename'], 'l.txt')
+        self.assertEqual(len(r.data['results']), 1)
+        self.assertEqual(r.data['results'][0]['original_filename'], 'l.txt')
         r2 = self.client.get('/api/files/', {'max_size': 10})
-        self.assertEqual(len(r2.data), 1)
-        self.assertEqual(r2.data[0]['original_filename'], 's.txt')
+        self.assertEqual(len(r2.data['results']), 1)
+        self.assertEqual(r2.data['results'][0]['original_filename'], 's.txt')
 
     def test_filter_duplicates_only(self):
         content = b'dup'
@@ -143,8 +160,8 @@ class FileViewSetAPITests(TestCase):
         )
         r = self.client.get('/api/files/', {'duplicates_only': 'true'})
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(r.data), 1)
-        self.assertGreater(r.data[0]['reference_count'], 1)
+        self.assertEqual(len(r.data['results']), 1)
+        self.assertGreater(r.data['results'][0]['reference_count'], 1)
 
     def test_stats(self):
         save_with_deduplication(

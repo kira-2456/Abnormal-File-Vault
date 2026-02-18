@@ -152,6 +152,8 @@ REST_FRAMEWORK = {
         'anon': '60/min',
         'writes': '10/min',
     },
+    'DEFAULT_PAGINATION_CLASS': 'files.pagination.FileListPagination',
+    'PAGE_SIZE': 10,
 }
 
 # CORS settings
