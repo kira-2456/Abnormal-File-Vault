@@ -113,10 +113,16 @@ class FileViewSet(viewsets.ModelViewSet):
                 {'error': 'File not found on disk'},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        f = open(path, 'rb')
-        return FileResponse(
-            f,
-            content_type=file_instance.file_type or 'application/octet-stream',
-            as_attachment=True,
-            filename=file_instance.original_filename,
-        )
+        f = None
+        try:
+            f = open(path, 'rb')
+            return FileResponse(
+                f,
+                content_type=file_instance.file_type or 'application/octet-stream',
+                as_attachment=True,
+                filename=file_instance.original_filename,
+            )
+        except Exception:
+            if f is not None:
+                f.close()
+            raise
