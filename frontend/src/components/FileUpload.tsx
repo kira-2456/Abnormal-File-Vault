@@ -13,20 +13,24 @@ interface FileUploadProps {
 
 export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
   const [selectedFile, setSelectedFile] = useState<globalThis.File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const queryClient = useQueryClient();
   const toast = useToast();
 
   const uploadMutation = useMutation({
-    mutationFn: fileService.uploadFile,
+    mutationFn: ({ file, onProgress }: { file: globalThis.File; onProgress?: (percent: number) => void }) =>
+      fileService.uploadFile(file, onProgress),
     onSuccess: (data: UploadResponse) => {
       queryClient.invalidateQueries({ queryKey: ['files'] });
       queryClient.invalidateQueries({ queryKey: ['storageStats'] });
       setSelectedFile(null);
+      setUploadProgress(0);
       const msg = data.message ?? (data.is_duplicate ? 'Duplicate detected, no extra storage used.' : 'File uploaded.');
       toast.success(msg);
       onUploadSuccess();
     },
     onError: (err) => {
+      setUploadProgress(0);
       const msg =
         axios.isAxiosError(err) && err.response?.data?.error
           ? String(err.response.data.error)
@@ -46,8 +50,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
       toast.error('Please select a file');
       return;
     }
+    setUploadProgress(0);
     try {
-      await uploadMutation.mutateAsync(selectedFile);
+      await uploadMutation.mutateAsync({
+        file: selectedFile,
+        onProgress: setUploadProgress,
+      });
     } catch {
       // Handled in onError
     }
@@ -77,6 +85,25 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUploadSuccess }) => {
         </div>
         {selectedFile && (
           <p className="text-sm text-gray-600">Selected: {selectedFile.name}</p>
+        )}
+        {uploadMutation.isPending && uploadProgress > 0 && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Uploading…</span>
+              <span>{uploadProgress}%</span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-gray-200 overflow-hidden">
+              <div
+                className="h-full bg-indigo-600 transition-all duration-300 ease-out"
+                style={{ width: `${uploadProgress}%` }}
+                role="progressbar"
+                aria-valuenow={uploadProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Upload progress"
+              />
+            </div>
+          </div>
         )}
         <button
           type="button"

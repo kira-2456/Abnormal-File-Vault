@@ -15,11 +15,19 @@ const buildQueryString = (params: FileListParams): string => {
 }
 
 export const fileService = {
-  async uploadFile(file: globalThis.File): Promise<UploadResponse> {
+  async uploadFile(
+    file: globalThis.File,
+    onProgress?: (percent: number) => void
+  ): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append('file', file);
     const response = await axios.post<UploadResponse>(`${API_URL}/files/`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => {
+        if (e.total != null && e.total > 0 && onProgress) {
+          onProgress(Math.round((e.loaded / e.total) * 100));
+        }
+      },
     });
     return response.data;
   },

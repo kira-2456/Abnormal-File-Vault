@@ -62,7 +62,7 @@ describe('FileUpload', () => {
     fireEvent.change(input, { target: { files: [file] } });
     fireEvent.click(screen.getByRole('button', { name: /Upload/i }));
     await screen.findByText(/File uploaded/i);
-    expect(mockUpload).toHaveBeenCalledWith(file);
+    expect(mockUpload).toHaveBeenCalledWith(file, expect.any(Function));
     expect(onSuccess).toHaveBeenCalled();
   });
 });
