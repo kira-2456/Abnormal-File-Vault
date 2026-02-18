@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DocumentIcon, TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 
 import { useToast } from '../contexts/ToastContext';
 import { fileService } from '../services/fileService';
 import type { File as FileType, FileListParams } from '../types/file';
+import { DeleteFileModal } from './DeleteFileModal';
 
 export interface FileListProps {
   filters?: FileListParams;
@@ -13,6 +14,7 @@ export interface FileListProps {
 export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [fileToDelete, setFileToDelete] = useState<FileType | null>(null);
 
   const { data: files, isLoading, error } = useQuery({
     queryKey: ['files', filters],
@@ -25,6 +27,7 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
       queryClient.invalidateQueries({ queryKey: ['files'] });
       queryClient.invalidateQueries({ queryKey: ['storageStats'] });
       toast.success('File deleted successfully');
+      setFileToDelete(null);
     },
     onError: () => {
       toast.error('Failed to delete file. Please try again.');
@@ -36,13 +39,22 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
       fileService.downloadFileById(id, filename),
   });
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteClick = useCallback((file: FileType) => {
+    setFileToDelete(file);
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!fileToDelete) return;
     try {
-      await deleteMutation.mutateAsync(id);
+      await deleteMutation.mutateAsync(fileToDelete.id);
     } catch (err) {
       console.error('Delete error:', err);
     }
-  };
+  }, [fileToDelete, deleteMutation]);
+
+  const handleCancelDelete = useCallback(() => {
+    setFileToDelete(null);
+  }, []);
 
   const handleDownload = async (file: FileType) => {
     try {
@@ -127,9 +139,10 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(file.id)}
+                  onClick={() => handleDeleteClick(file)}
                   disabled={deleteMutation.isPending}
                   title="Delete file"
+                  aria-label={`Delete ${file.original_filename}`}
                   className="p-2 rounded-md text-gray-400 hover:text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 transition-colors"
                 >
                   <TrashIcon className="h-5 w-5" />
@@ -139,6 +152,13 @@ export const FileList: React.FC<FileListProps> = ({ filters = {} }) => {
           ))}
         </ul>
       )}
+
+      <DeleteFileModal
+        file={fileToDelete}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        isDeleting={deleteMutation.isPending}
+      />
     </div>
   );
 };

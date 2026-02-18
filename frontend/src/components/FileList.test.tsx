@@ -92,15 +92,56 @@ describe('FileList', () => {
     });
   });
 
-  it('delete button calls deleteFile and shows toast', async () => {
+  it('opens delete confirmation dialog when delete button is clicked', async () => {
+    mockGetFiles.mockResolvedValue([
+      { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
+    ]);
+    renderFileList();
+    await screen.findByText('a.txt');
+    const deleteBtn = screen.getByRole('button', { name: /Delete a\.txt/i });
+    fireEvent.click(deleteBtn);
+    expect(screen.getByRole('dialog', { name: /Delete file\?/i })).toBeInTheDocument();
+    expect(screen.getByText(/Delete "a\.txt"\?/)).toBeInTheDocument();
+    expect(screen.getByText(/This will remove the file for all references/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete$/i })).toBeInTheDocument();
+  });
+
+  it('Cancel in confirmation dialog closes without deleting', async () => {
+    mockGetFiles.mockResolvedValue([
+      { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
+    ]);
+    renderFileList();
+    await screen.findByText('a.txt');
+    fireEvent.click(screen.getByRole('button', { name: /Delete a\.txt/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDeleteFile).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes confirmation dialog without deleting', async () => {
+    mockGetFiles.mockResolvedValue([
+      { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
+    ]);
+    renderFileList();
+    await screen.findByText('a.txt');
+    fireEvent.click(screen.getByRole('button', { name: /Delete a\.txt/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDeleteFile).not.toHaveBeenCalled();
+  });
+
+  it('confirm Delete in dialog calls deleteFile and shows toast', async () => {
     mockGetFiles.mockResolvedValue([
       { id: 'del-1', original_filename: 'a.txt', file_type: 'text/plain', size: 1, uploaded_at: '', file: '', reference_count: 1 },
     ]);
     mockDeleteFile.mockResolvedValue(undefined);
     renderFileList();
     await screen.findByText('a.txt');
-    const deleteBtn = screen.getByTitle(/Delete file/i);
-    fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Delete a\.txt/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }));
     await waitFor(() => {
       expect(mockDeleteFile).toHaveBeenCalledWith('del-1');
     });
