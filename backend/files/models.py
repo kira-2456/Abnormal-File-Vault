@@ -28,5 +28,11 @@ class File(models.Model):
             models.Index(fields=['uploaded_at']),
         ]
 
+    def delete(self, *args, **kwargs):
+        """Delete the file from storage when the record is deleted."""
+        if self.file:
+            self.file.delete(save=False)
+        super().delete(*args, **kwargs)
+
     def __str__(self):
         return self.original_filename
