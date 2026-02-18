@@ -150,7 +150,7 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': '60/min',
-        'writes': '10/min',
+        'writes': '20/min',
     },
     'DEFAULT_PAGINATION_CLASS': 'files.pagination.FileListPagination',
     'PAGE_SIZE': 10,
