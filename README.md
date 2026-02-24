@@ -1,6 +1,6 @@
-# Abnormal File Hub
+# File Hub
 
-A full-stack file management application built with React and Django, featuring **content deduplication**, **search and filters**, **storage stats**, **upload validation**, **pagination**, **rate limiting**, and **accessibility**.
+A personal full-stack file management app built with React and Django. It supports **content deduplication**, **search and filters**, **storage stats**, **upload validation**, **pagination**, **rate limiting**, and **accessibility**.
 
 ---
 
@@ -161,7 +161,7 @@ npm start
 ## Project structure
 
 ```
-abnormal-file-hub/
+file-hub/
 ├── backend/
 │   ├── files/
 │   │   ├── models.py       # File model (content_hash, reference_count)
@@ -192,7 +192,7 @@ abnormal-file-hub/
 │   │   └── types/          # File, PaginatedFileList, FileListParams, etc.
 │   └── package.json
 ├── docs/
-│   └── screenshots/       # Add app screenshots here
+│   └── screenshots/        # App screenshots
 └── docker-compose.yml
 ```
 
@@ -212,18 +212,3 @@ abnormal-file-hub/
 - **Upload errors:** check `FILE_UPLOAD_MAX_SIZE_BYTES` and `ALLOWED_UPLOAD_EXTENSIONS` in `backend/core/settings.py`; ensure `media` exists and is writable.  
 - **429 Too Many Requests:** rate limits apply (e.g. 10 uploads/delete per minute per IP); wait or adjust throttle rates in settings.  
 - **Database reset:** `rm backend/data/db.sqlite3 && python manage.py migrate`
-
----
-
-## Project submission
-
-1. **Finalize:** Ensure all features work, tests pass, and there are no debug logs or temporary code you don’t want in the submission.
-2. **Create the ZIP** (script uses `.gitignore`; output is `username_YYYYMMDD.zip`):
-   ```bash
-   cd backend && source venv/bin/activate && cd ..
-   python create_submission_zip.py
-   ```
-   _(On Windows: `backend\venv\Scripts\activate`)_  
-   The script requires the backend venv so that the `pathspec` dependency is available.
-3. **Verify:** Unzip the file elsewhere, install deps, and run the app to confirm everything is included and under 50MB.
-4. **Submit:** Upload the ZIP via the link provided and add your video link (and any notes) in the Notes field.
