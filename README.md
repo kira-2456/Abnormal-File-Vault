@@ -213,17 +213,3 @@ abnormal-file-hub/
 - **429 Too Many Requests:** rate limits apply (e.g. 10 uploads/delete per minute per IP); wait or adjust throttle rates in settings.  
 - **Database reset:** `rm backend/data/db.sqlite3 && python manage.py migrate`
 
----
-
-## Project submission
-
-1. **Finalize:** Ensure all features work, tests pass, and there are no debug logs or temporary code you don’t want in the submission.
-2. **Create the ZIP** (script uses `.gitignore`; output is `username_YYYYMMDD.zip`):
-   ```bash
-   cd backend && source venv/bin/activate && cd ..
-   python create_submission_zip.py
-   ```
-   _(On Windows: `backend\venv\Scripts\activate`)_  
-   The script requires the backend venv so that the `pathspec` dependency is available.
-3. **Verify:** Unzip the file elsewhere, install deps, and run the app to confirm everything is included and under 50MB.
-4. **Submit:** Upload the ZIP via the link provided and add your video link (and any notes) in the Notes field.
